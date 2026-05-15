@@ -1,0 +1,36 @@
+{
+  "contract": "NDA_Heraeus_Electronics_Technology_Suzhou_Co_Ltd_2024.pdf",
+  "total_tokens": 293484,
+  "total_elapsed": 4.121026992797852,
+  "agents": {
+    "splitter": {
+      "token_usage": 15184,
+      "elapsed": 0.9940969944000244
+    },
+    "reviewer": {
+      "token_usage": 170800,
+      "elapsed": 1.566796064376831
+    },
+    "annotator": {
+      "token_usage": 59500,
+      "elapsed": 0.7792229652404785
+    },
+    "reporter": {
+      "token_usage": 48000,
+      "elapsed": 0.7806909084320068
+    }
+  },
+  "report": {
+    "合同名称": "NDA_Heraeus_Electronics_Technology_Suzhou_Co_Ltd_2024.pdf",
+    "审查时间": "2026-05-15 15:23:39",
+    "综合评分": 72,
+    "风险等级": "🟡 中等风险",
+    "审查结论": "本合同整体框架完整，但存在1项高风险条款（违约金无上限）和3项中风险条款，建议修改后签署。",
+    "优先处理项": [
+      "【紧急】第6.1条 违约金条款 - 建议增加上限约定",
+      "【重要】第3.2条 保密例外 - 建议增加提前通知义务",
+      "【重要】第5.2条 自动续期 - 建议增加通知期限",
+      "【建议】第2.1条 保密定义 - 建议补充排除清单"
+    ]
+  }
+}

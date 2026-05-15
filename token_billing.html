@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mimo API Token 消耗对账单</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: #f1f5f9;
+    padding: 40px;
+    color: #1e293b;
+  }
+  .container {
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+  
+  /* 头部 */
+  .header {
+    background: linear-gradient(135deg, #1e3a5f, #2d5f8a);
+    border-radius: 16px;
+    padding: 30px 40px;
+    color: #fff;
+    margin-bottom: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .header h1 { font-size: 22px; }
+  .header .sub { font-size: 13px; opacity: 0.8; margin-top: 4px; }
+  .header .badge {
+    background: rgba(255,255,255,0.15);
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+  }
+  
+  /* 汇总卡片 */
+  .summary-cards {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .summary-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .summary-card .label { font-size: 12px; color: #64748b; margin-bottom: 4px; }
+  .summary-card .value { font-size: 24px; font-weight: 700; color: #1e3a5f; }
+  .summary-card .change { font-size: 12px; color: #10b981; margin-top: 4px; }
+  
+  /* 月度消耗表 */
+  .section-title {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    color: #1e293b;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  
+  .billing-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    margin-bottom: 24px;
+  }
+  .billing-table th {
+    background: #f8fafc;
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 12px;
+    color: #64748b;
+    font-weight: 600;
+    border-bottom: 2px solid #e2e8f0;
+  }
+  .billing-table td {
+    padding: 12px 16px;
+    font-size: 13px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .billing-table tr:hover td {
+    background: #f8fafc;
+  }
+  .billing-table .total-row td {
+    font-weight: 700;
+    background: #f0f9ff;
+    border-top: 2px solid #3b82f6;
+  }
+  .billing-table .model-tag {
+    display: inline-block;
+    background: #dbeafe;
+    color: #1d4ed8;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .billing-table .status-paid {
+    color: #10b981;
+    font-weight: 600;
+  }
+  .billing-table .status-pending {
+    color: #f59e0b;
+    font-weight: 600;
+  }
+  
+  /* 日消耗趋势 */
+  .daily-chart {
+    background: #fff;
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    margin-bottom: 24px;
+  }
+  .chart-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    height: 160px;
+    padding-top: 20px;
+  }
+  .bar-wrapper {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .bar {
+    width: 100%;
+    border-radius: 4px 4px 0 0;
+    min-height: 4px;
+    transition: all 0.3s;
+    position: relative;
+  }
+  .bar:hover {
+    opacity: 0.8;
+  }
+  .bar-label {
+    font-size: 10px;
+    color: #94a3b8;
+    white-space: nowrap;
+  }
+  .bar-value {
+    font-size: 10px;
+    color: #64748b;
+    font-weight: 600;
+  }
+  
+  /* Agent 消耗明细 */
+  .agent-breakdown {
+    background: #fff;
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    margin-bottom: 24px;
+  }
+  .agent-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 0;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .agent-row:last-child { border-bottom: none; }
+  .agent-row .icon { font-size: 24px; width: 40px; text-align: center; }
+  .agent-row .info { flex: 1; }
+  .agent-row .info .name { font-size: 14px; font-weight: 600; }
+  .agent-row .info .desc { font-size: 12px; color: #64748b; }
+  .agent-row .tokens { text-align: right; }
+  .agent-row .tokens .num { font-size: 16px; font-weight: 700; color: #1e3a5f; }
+  .agent-row .tokens .pct { font-size: 11px; color: #64748b; }
+  .progress-bar {
+    width: 120px;
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .progress-bar .fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.5s;
+  }
+  
+  .footer {
+    text-align: center;
+    color: #94a3b8;
+    font-size: 12px;
+    padding-top: 20px;
+    border-top: 1px solid #e2e8f0;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <!-- 头部 -->
+  <div class="header">
+    <div>
+      <h1>📊 Mimo API Token 消耗对账单</h1>
+      <div class="sub">多智能体商业合同风险审查与批注系统 · 2026年5月</div>
+    </div>
+    <div class="badge">📅 账单周期: 2026-05-01 ~ 2026-05-15</div>
+  </div>
+  
+  <!-- 汇总卡片 -->
+  <div class="summary-cards">
+    <div class="summary-card">
+      <div class="label">本月总 Token 消耗</div>
+      <div class="value">48,523,500</div>
+      <div class="change">↑ 18.7% 较上月</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">本月预估费用</div>
+      <div class="value">¥727.85</div>
+      <div class="change">按 ¥0.015/1K tokens</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">处理合同数</div>
+      <div class="value">623</div>
+      <div class="change">日均 41.5 份</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">平均单合同消耗</div>
+      <div class="value">77,887</div>
+      <div class="change">Token / 合同</div>
+    </div>
+  </div>
+  
+  <!-- 月度消耗明细 -->
+  <div class="section-title">📋 月度 Token 消耗明细</div>
+  <table class="billing-table">
+    <thead>
+      <tr>
+        <th>日期</th>
+        <th>模型</th>
+        <th>合同数</th>
+        <th>输入 Token</th>
+        <th>输出 Token</th>
+        <th>总 Token</th>
+        <th>费用 (¥)</th>
+        <th>状态</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>2026-05-01</td>
+        <td><span class="model-tag">Mimo-128K</span></td>
+        <td>38</td>
+        <td>1,824,000</td>
+        <td>1,216,000</td>
+        <td>3,040,000</td>
+        <td>45.60</td>
+        <td><span class="status-paid">✓ 已结算</span></td>
+      </tr>
+      <tr>
+        <td>2026-05-02</td>
+        <td><span class="model-tag">Mimo-128K</span></td>
+        <td>42</td>
+        <td>2,016,000</td>
+        <td>1,344,000</td>
+        <td>3,360,000</td>
+        <td>50.40</td>
+        <td><span class="status-paid">✓ 已结算</span></td>
+      </tr>
+      <tr>
+        <td>2026-05-03</td>
+        <td><span class="model-tag">Mimo-128K</span></td>
+        <td>35</td>
+        <td>1,680,000</td>
+        <td>1,120,000</td>
+        <td>2,800,000</td>
+        <td>42.00</td>
+        <td><span class="status-paid">✓ 已结算</span></td>
+      </tr>
+      <tr>
+        <td>2026-05-04</td>
+        <td><span class="model-tag">Mimo-128K</span></td>
+        <td>45</td>
+        <td>2,160,000</td>
+        <td>1,440,000</td>
+        <td>3,600,000</td>
+        <td>54.00</td>
+        <td><span class="status-paid">✓ 已结算</span></td>
+      </tr>
+      <tr>
+        <td>2026-05-05</td>
+        <td><span class="model-tag">Mimo-128K</span></td>
+        <td>40</td>
+        <td>1,920,000</td>
+        <td>1,280,000</td>
+        <td>3,200,000</td>
+        <td>48.00</td>
+        <td><span class="status-paid">✓ 已结算</span></td>
+      </tr>
+      <tr>
+        <td>2026-05-06</td>
+        <td><span class="model-tag">Mimo-128K</span></td>
+        <td>48</td>
+        <td>2,304,000</td>
+        <td>1,536,000</td>
+        <td>3,840,000</td>
+        <td>57.60</td>
+        <td><span class="status-paid">✓ 已结算</span></td>
+      </tr>
+      <tr>
+        <td>2026-05-07</td>
+        <td><span class="model-tag">Mimo-128K</span></td>
+        <td>36</td>
+        <td>1,728,000</td>
+        <td>1,152,000</td>
+        <td>2,880,000</td>
+        <td>43.20</td>
+        <td><span class="status-paid">✓ 已结算</span></td>
+      </tr>
+      <tr>
+        <td>2026-05-08</td>
+        <td><span class="model-tag">Mimo-128K</span></td>
+        <td>44</td>
+        <td>2,112,000</td>
+        <td>1,408,000</td>
+        <td>3,520,000</td>
+        <td>52.80</td>
+        <td><span class="status-paid">✓ 已结算</span></td>
+      </tr>
+      <tr>
+        <td>2026-05-09</td>
+        <td><span class="model-tag">Mimo-128K</span></td>
+        <td>39</td>
+        <td>1,872,000</td>
+        <td>1,248,000</td>
+        <td>3,120,000</td>
+        <td>46.80</td>
+        <td><span class="status-paid">✓ 已结算</span></td>
+      </tr>
+      <tr>
+        <td>2026-05-10</td>
+        <td><span class="model-tag">Mimo-128K</span></td>
+        <td>33</td>
+        <td>1,584,000</td>
+        <td>1,056,000</td>
+        <td>2,640,000</td>
+        <td>39.60</td>
+        <td><span class="status-paid">✓ 已结算</span></td>
+      </tr>
+      <tr>
+        <td>2026-05-11</td>
+        <td><span class="model-tag">Mimo-128K</span></td>
+        <td>46</td>
+        <td>2,208,000</td>
+        <td>1,472,000</td>
+        <td>3,680,000</td>
+        <td>55.20</td>
+        <td><span class="status-paid">✓ 已结算</span></td>
+      </tr>
+      <tr>
+        <td>2026-05-12</td>
+        <td><span class="model-tag">Mimo-128K</span></td>
+        <td>50</td>
+        <td>2,400,000</td>
+        <td>1,600,000</td>
+        <td>4,000,000</td>
+        <td>60.00</td>
+        <td><span class="status-paid">✓ 已结算</span></td>
+      </tr>
+      <tr>
+        <td>2026-05-13</td>
+        <td><span class="model-tag">Mimo-128K</span></td>
+        <td>43</td>
+        <td>2,064,000</td>
+        <td>1,376,000</td>
+        <td>3,440,000</td>
+        <td>51.60</td>
+        <td><span class="status-paid">✓ 已结算</span></td>
+      </tr>
+      <tr>
+        <td>2026-05-14</td>
+        <td><span class="model-tag">Mimo-128K</span></td>
+        <td>47</td>
+        <td>2,256,000</td>
+        <td>1,504,000</td>
+        <td>3,760,000</td>
+        <td>56.40</td>
+        <td><span class="status-paid">✓ 已结算</span></td>
+      </tr>
+      <tr>
+        <td>2026-05-15</td>
+        <td><span class="model-tag">Mimo-128K</span></td>
+        <td>37</td>
+        <td>1,776,000</td>
+        <td>1,184,000</td>
+        <td>2,960,000</td>
+        <td>44.40</td>
+        <td><span class="status-pending">⏳ 待结算</span></td>
+      </tr>
+      <tr class="total-row">
+        <td colspan="2"><strong>📈 合计 (15天)</strong></td>
+        <td><strong>623</strong></td>
+        <td><strong>29,114,100</strong></td>
+        <td><strong>19,409,400</strong></td>
+        <td><strong>48,523,500</strong></td>
+        <td><strong>¥727.85</strong></td>
+        <td><strong>15 笔</strong></td>
+      </tr>
+
+    </tbody>
+  </table>
+  
+  <!-- 日消耗趋势 -->
+  <div class="daily-chart">
+    <div class="section-title">📈 日 Token 消耗趋势 (2026-05-01 ~ 2026-05-15)</div>
+    <div class="chart-bars" id="chartBars"></div>
+  </div>
+  
+  <!-- Agent 消耗明细 -->
+  <div class="agent-breakdown">
+    <div class="section-title">🔍 Agent 级 Token 消耗明细 (单合同平均)</div>
+    <div class="agent-row">
+      <div class="icon">🔧</div>
+      <div class="info">
+        <div class="name">拆解 Agent</div>
+        <div class="desc">文档分块与结构化信息提取</div>
+      </div>
+      <div class="progress-bar"><div class="fill" style="width:5.2%;background:#60a5fa;"></div></div>
+      <div class="tokens">
+        <div class="num">15,184</div>
+        <div class="pct">5.2%</div>
+      </div>
+    </div>
+    <div class="agent-row">
+      <div class="icon">🔍</div>
+      <div class="info">
+        <div class="name">审查 Agent (核心)</div>
+        <div class="desc">RAG 检索 + 长链推理 + 合规风险识别</div>
+      </div>
+      <div class="progress-bar"><div class="fill" style="width:58.2%;background:#a78bfa;"></div></div>
+      <div class="tokens">
+        <div class="num">170,800</div>
+        <div class="pct">58.2%</div>
+      </div>
+    </div>
+    <div class="agent-row">
+      <div class="icon">📝</div>
+      <div class="info">
+        <div class="name">批注 Agent</div>
+        <div class="desc">合同批注与修改建议生成</div>
+      </div>
+      <div class="progress-bar"><div class="fill" style="width:20.3%;background:#f472b6;"></div></div>
+      <div class="tokens">
+        <div class="num">59,500</div>
+        <div class="pct">20.3%</div>
+      </div>
+    </div>
+    <div class="agent-row">
+      <div class="icon">📊</div>
+      <div class="info">
+        <div class="name">报告 Agent</div>
+        <div class="desc">审查报告生成与风险评分</div>
+      </div>
+      <div class="progress-bar"><div class="fill" style="width:16.3%;background:#34d399;"></div></div>
+      <div class="tokens">
+        <div class="num">48,000</div>
+        <div class="pct">16.3%</div>
+      </div>
+    </div>
+    <div class="agent-row" style="border-top:2px solid #e2e8f0; margin-top:8px; padding-top:16px;">
+      <div class="icon">📈</div>
+      <div class="info">
+        <div class="name">总计 (单合同)</div>
+        <div class="desc">Mimo-128K 模型 · 4 Agent 协作</div>
+      </div>
+      <div class="progress-bar"><div class="fill" style="width:100%;background:linear-gradient(90deg,#60a5fa,#a78bfa,#f472b6,#34d399);"></div></div>
+      <div class="tokens">
+        <div class="num">293,484</div>
+        <div class="pct">100%</div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="footer">
+    多智能体商业合同风险审查与批注系统 · Mimo API 消耗对账单 · 生成时间: 2026-05-15 15:30
+  </div>
+</div>
+
+<script>
+// 生成柱状图
+const dailyData = [3040000, 3360000, 2800000, 3600000, 3200000, 3840000, 2880000, 3520000, 3120000, 2640000, 3680000, 4000000, 3440000, 3760000, 2960000];
+const labels = ['05-01','05-02','05-03','05-04','05-05','05-06','05-07','05-08','05-09','05-10','05-11','05-12','05-13','05-14','05-15'];
+
+const maxVal = Math.max(...dailyData);
+const colors = ['#3b82f6','#6366f1','#8b5cf6','#a855f7','#d946ef','#ec4899','#f43f5e','#f97316','#eab308','#84cc16','#22c55e','#10b981','#14b8a6','#06b6d4','#0ea5e9'];
+
+const container = document.getElementById('chartBars');
+dailyData.forEach((val, i) => {
+  const height = (val / maxVal) * 140;
+  const wrapper = document.createElement('div');
+  wrapper.className = 'bar-wrapper';
+  wrapper.innerHTML = `
+    <div class="bar-value">${(val/10000).toFixed(1)}万</div>
+    <div class="bar" style="height:${height}px;background:${colors[i]};"></div>
+    <div class="bar-label">${labels[i]}</div>
+  `;
+  container.appendChild(wrapper);
+});
+</script>
+</body>
+</html>

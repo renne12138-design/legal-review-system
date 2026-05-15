@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>多智能体商业合同风险审查与批注系统 - 系统架构图</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: linear-gradient(135deg, #0f0c29, #1a1a4e, #24243e);
+    min-height: 100vh;
+    padding: 40px;
+    color: #fff;
+  }
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  h1 {
+    text-align: center;
+    font-size: 28px;
+    margin-bottom: 8px;
+    background: linear-gradient(90deg, #60a5fa, #a78bfa, #f472b6);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .subtitle {
+    text-align: center;
+    color: #94a3b8;
+    font-size: 14px;
+    margin-bottom: 40px;
+  }
+  
+  /* 架构图 */
+  .architecture {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 40px;
+  }
+  
+  /* 输入层 */
+  .input-layer {
+    display: flex;
+    gap: 30px;
+    align-items: center;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 20px 40px;
+  }
+  .input-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .input-item .icon {
+    font-size: 36px;
+  }
+  .input-item .label {
+    font-size: 12px;
+    color: #94a3b8;
+  }
+  .arrow-right {
+    font-size: 28px;
+    color: #60a5fa;
+  }
+  
+  /* Agent 层 */
+  .agents-layer {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .agent-card {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 16px;
+    padding: 20px;
+    width: 220px;
+    text-align: center;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+  .agent-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+  }
+  .agent-card:nth-child(1)::before { background: #60a5fa; }
+  .agent-card:nth-child(2)::before { background: #a78bfa; }
+  .agent-card:nth-child(3)::before { background: #f472b6; }
+  .agent-card:nth-child(4)::before { background: #34d399; }
+  
+  .agent-card:hover {
+    transform: translateY(-4px);
+    background: rgba(255,255,255,0.1);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+  }
+  .agent-card .icon { font-size: 32px; margin-bottom: 8px; }
+  .agent-card .name { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+  .agent-card .role { font-size: 12px; color: #94a3b8; margin-bottom: 12px; }
+  .agent-card .stats {
+    font-size: 11px;
+    color: #64748b;
+    line-height: 1.6;
+  }
+  .agent-card .stats span {
+    color: #60a5fa;
+    font-weight: 600;
+  }
+  
+  /* 连接线 */
+  .connector {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #475569;
+    font-size: 12px;
+  }
+  .connector .line {
+    width: 60px;
+    height: 2px;
+    background: linear-gradient(90deg, #60a5fa, #a78bfa);
+  }
+  
+  /* 知识库层 */
+  .knowledge-layer {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .knowledge-item {
+    background: rgba(96, 165, 250, 0.1);
+    border: 1px solid rgba(96, 165, 250, 0.2);
+    border-radius: 12px;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+  }
+  .knowledge-item .icon { font-size: 20px; }
+  
+  /* 输出层 */
+  .output-layer {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .output-item {
+    background: rgba(52, 211, 153, 0.1);
+    border: 1px solid rgba(52, 211, 153, 0.2);
+    border-radius: 12px;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+  }
+  .output-item .icon { font-size: 20px; }
+  
+  /* 统计面板 */
+  .stats-panel {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-top: 40px;
+  }
+  .stat-card {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+  }
+  .stat-card .value {
+    font-size: 28px;
+    font-weight: 700;
+    background: linear-gradient(90deg, #60a5fa, #a78bfa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .stat-card .label {
+    font-size: 12px;
+    color: #94a3b8;
+    margin-top: 4px;
+  }
+  
+  /* 工作流步骤 */
+  .workflow {
+    margin-top: 40px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px;
+    padding: 30px;
+  }
+  .workflow h3 {
+    font-size: 18px;
+    margin-bottom: 20px;
+    color: #e2e8f0;
+  }
+  .workflow-steps {
+    display: flex;
+    gap: 0;
+    align-items: flex-start;
+  }
+  .step {
+    flex: 1;
+    padding: 16px;
+    position: relative;
+  }
+  .step:not(:last-child)::after {
+    content: '→';
+    position: absolute;
+    right: -8px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #475569;
+    font-size: 20px;
+  }
+  .step .step-num {
+    display: inline-block;
+    width: 28px;
+    height: 28px;
+    line-height: 28px;
+    text-align: center;
+    border-radius: 50%;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .step:nth-child(1) .step-num { background: #60a5fa; color: #fff; }
+  .step:nth-child(2) .step-num { background: #a78bfa; color: #fff; }
+  .step:nth-child(3) .step-num { background: #f472b6; color: #fff; }
+  .step:nth-child(4) .step-num { background: #34d399; color: #fff; }
+  .step .step-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .step .step-desc { font-size: 12px; color: #94a3b8; line-height: 1.5; }
+  
+  /* Token 消耗表 */
+  .token-table {
+    margin-top: 40px;
+    width: 100%;
+    border-collapse: collapse;
+    background: rgba(255,255,255,0.03);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .token-table th {
+    background: rgba(96, 165, 250, 0.15);
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 13px;
+    color: #94a3b8;
+    font-weight: 500;
+  }
+  .token-table td {
+    padding: 10px 16px;
+    font-size: 13px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .token-table tr:hover td {
+    background: rgba(255,255,255,0.03);
+  }
+  .token-table .highlight {
+    color: #f472b6;
+    font-weight: 600;
+  }
+  .token-table .total-row td {
+    font-weight: 600;
+    background: rgba(96, 165, 250, 0.08);
+  }
+  
+  .footer {
+    text-align: center;
+    color: #475569;
+    font-size: 12px;
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(255,255,255,0.05);
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🏛️ 多智能体商业合同风险审查与批注系统</h1>
+  <p class="subtitle">Multi-Agent Contract Risk Review & Annotation System · 基于 Mimo-128K 大模型</p>
+  
+  <!-- 架构图 -->
+  <div class="architecture">
+    <!-- 输入层 -->
+    <div class="input-layer">
+      <div class="input-item">
+        <div class="icon">📄</div>
+        <div class="label">合同上传 (PDF/DOCX)</div>
+      </div>
+      <div class="arrow-right">→</div>
+      <div class="input-item">
+        <div class="icon">📚</div>
+        <div class="label">向量知识库 (RAG)</div>
+      </div>
+      <div class="arrow-right">→</div>
+      <div class="input-item">
+        <div class="icon">⚖️</div>
+        <div class="label">律所风控红线规则</div>
+      </div>
+    </div>
+    
+    <div class="connector">
+      <div class="line"></div>
+      <span>多 Agent 协作编排</span>
+      <div class="line"></div>
+    </div>
+    
+    <!-- Agent 层 -->
+    <div class="agents-layer">
+      <div class="agent-card">
+        <div class="icon">🔧</div>
+        <div class="name">拆解 Agent</div>
+        <div class="role">文档分块 · 结构化提取</div>
+        <div class="stats">
+          Token: <span>15,184</span><br>
+          耗时: <span>0.99s</span>
+        </div>
+      </div>
+      <div class="agent-card">
+        <div class="icon">🔍</div>
+        <div class="name">审查 Agent</div>
+        <div class="role">长链推理 · 合规审查</div>
+        <div class="stats">
+          Token: <span>170,800</span><br>
+          耗时: <span>1.57s</span>
+        </div>
+      </div>
+      <div class="agent-card">
+        <div class="icon">📝</div>
+        <div class="name">批注 Agent</div>
+        <div class="role">修改建议 · 风险批注</div>
+        <div class="stats">
+          Token: <span>59,500</span><br>
+          耗时: <span>0.78s</span>
+        </div>
+      </div>
+      <div class="agent-card">
+        <div class="icon">📊</div>
+        <div class="name">报告 Agent</div>
+        <div class="role">评分报告 · 优先处理项</div>
+        <div class="stats">
+          Token: <span>48,000</span><br>
+          耗时: <span>0.78s</span>
+        </div>
+      </div>
+    </div>
+    
+    <div class="connector">
+      <div class="line"></div>
+      <span>RAG 增强检索</span>
+      <div class="line"></div>
+    </div>
+    
+    <!-- 知识库层 -->
+    <div class="knowledge-layer">
+      <div class="knowledge-item">
+        <span class="icon">📖</span>
+        <span>《民法典》第502条 · 合同效力</span>
+      </div>
+      <div class="knowledge-item">
+        <span class="icon">📖</span>
+        <span>《反不正当竞争法》第9条 · 商业秘密</span>
+      </div>
+      <div class="knowledge-item">
+        <span class="icon">📖</span>
+        <span>《合同法》司法解释(二) · 违约金调整</span>
+      </div>
+      <div class="knowledge-item">
+        <span class="icon">📖</span>
+        <span>《民事诉讼法》第34条 · 协议管辖</span>
+      </div>
+    </div>
+    
+    <div class="connector">
+      <div class="line"></div>
+      <span>输出交付</span>
+      <div class="line"></div>
+    </div>
+    
+    <!-- 输出层 -->
+    <div class="output-layer">
+      <div class="output-item">
+        <span class="icon">📋</span>
+        <span>审查报告 (含风险评分)</span>
+      </div>
+      <div class="output-item">
+        <span class="icon">📑</span>
+        <span>批注版合同 (含修改建议)</span>
+      </div>
+      <div class="output-item">
+        <span class="icon">📊</span>
+        <span>Token 消耗明细</span>
+      </div>
+      <div class="output-item">
+        <span class="icon">📈</span>
+        <span>优先处理项清单</span>
+      </div>
+    </div>
+  </div>
+  
+  <!-- 统计面板 -->
+  <div class="stats-panel">
+    <div class="stat-card">
+      <div class="value">293,484</div>
+      <div class="label">单合同 Token 消耗</div>
+    </div>
+    <div class="stat-card">
+      <div class="value">7</div>
+      <div class="label">审查条款数</div>
+    </div>
+    <div class="stat-card">
+      <div class="value">72/100</div>
+      <div class="label">合同安全评分</div>
+    </div>
+    <div class="stat-card">
+      <div class="value">4</div>
+      <div class="label">协作 Agent 数量</div>
+    </div>
+  </div>
+  
+  <!-- 工作流 -->
+  <div class="workflow">
+    <h3>🔄 长链推理工作流</h3>
+    <div class="workflow-steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-title">文档拆解</div>
+        <div class="step-desc">长文本分块 → 提取合同主体、条款索引、预标记风险</div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-title">RAG 检索</div>
+        <div class="step-desc">向量知识库匹配 → 检索相关法律法规 (Top-4)</div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-title">长链推理</div>
+        <div class="step-desc">逐条对比分析 → 识别合规风险与商业陷阱</div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-title">批注生成</div>
+        <div class="step-desc">自动生成修改建议 → 风险提示批注 → 审查报告</div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Token 消耗表 -->
+  <table class="token-table">
+    <thead>
+      <tr>
+        <th>Agent</th>
+        <th>Token 消耗</th>
+        <th>占比</th>
+        <th>耗时</th>
+        <th>核心功能</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>🔧 拆解 Agent</td>
+        <td>15,184</td>
+        <td>5.2%</td>
+        <td>0.99s</td>
+        <td>文本分块、结构化提取</td>
+      </tr>
+      <tr>
+        <td>🔍 审查 Agent</td>
+        <td class="highlight">170,800</td>
+        <td class="highlight">58.2%</td>
+        <td>1.57s</td>
+        <td>RAG 检索、长链推理、风险识别</td>
+      </tr>
+      <tr>
+        <td>📝 批注 Agent</td>
+        <td>59,500</td>
+        <td>20.3%</td>
+        <td>0.78s</td>
+        <td>批注生成、修改建议</td>
+      </tr>
+      <tr>
+        <td>📊 报告 Agent</td>
+        <td>48,000</td>
+        <td>16.3%</td>
+        <td>0.78s</td>
+        <td>评分汇总、报告生成</td>
+      </tr>
+      <tr class="total-row">
+        <td>📈 总计</td>
+        <td>293,484</td>
+        <td>100%</td>
+        <td>4.12s</td>
+        <td>Mimo-128K 模型</td>
+      </tr>
+    </tbody>
+  </table>
+  
+  <div class="footer">
+    多智能体商业合同风险审查与批注系统 v2.0 · 基于 Mimo 大模型 · 2026-05-15
+  </div>
+</div>
+</body>
+</html>
